@@ -23,12 +23,25 @@ FAQ:
 {mock_faq}
 """
 
-response = client.messages.create(
-    model="claude-haiku-4-5-20251001",
-    max_tokens=300,
-    system=system_prompt,
-    messages=[{"role": "user", "content": "Do you ship to Japan?"}
-    ]
-)
+conversation = [] #this list is the memory - we keep appending to it as the conversation goes on
 
-print(response.content[0].text)
+print("Chat with the support agent. type 'quit' to exit.\n")
+
+while True:
+    user_input = input("You: ")
+    if user_input.lower() == "quit":
+        break
+
+    conversation.append({"role": "user", "content": user_input})
+
+    response = client.messages.create(
+        model = "claude-haiku-4-5-20251001",
+        max_tokens = 300,
+        system = system_prompt,
+        messages = conversation
+    )
+
+    assistant_reply = response.content[0].text
+    print(f"\nAgent: {assistant_reply}\n")
+
+    conversation.append({"role": "assistant", "content": assistant_reply})
