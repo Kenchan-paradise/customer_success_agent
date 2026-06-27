@@ -24,9 +24,9 @@ FAQ:
 """
 
 response = client.messages.create(
-    model="clause-haiku-4-5-20251001",
+    model="claude-haiku-4-5-20251001",
     system=system_prompt,
-    message=[{"role": "user", "content": "How do I reset my password?"}
+    message=[{"role": "user", "content": "Do you ship to Japan?"}
     ]
 )
 
