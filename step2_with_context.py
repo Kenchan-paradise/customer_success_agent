@@ -25,8 +25,9 @@ FAQ:
 
 response = client.messages.create(
     model="claude-haiku-4-5-20251001",
+    max_tokens=300,
     system=system_prompt,
-    message=[{"role": "user", "content": "Do you ship to Japan?"}
+    messages=[{"role": "user", "content": "Do you ship to Japan?"}
     ]
 )
 
