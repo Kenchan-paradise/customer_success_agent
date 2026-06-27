@@ -1,1 +1,33 @@
+import os
+from dotenv import load_dotenv
+from anthropic import Anthropic
 
+load_dotenv()
+client = Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
+
+mock_faq = """
+Company: Northwind Coffee Subscriptions
+
+FAQ:
+1. To reset your password, go to Settings > Account > "Forgot Password" and an email link will be sent within 5 minutes.
+2. Subscriptions can be paused (not just cancelled) for up to 3 months via Settings > Subscription > Pause.
+3. Refunds are issued only within 14 days of delivery, and only for unopened bags.
+4. Shipping takes 3-5 business days within Finland, 7-10 days for the rest of the EU.
+"""
+
+system_prompt = f"""You are customer support agent for Northwind Coffee Subscriptions.
+Answer customer questions using ONLY the information in the FAQ below.
+If the answer isn't in the FAQ, say you don't know and offer to escalate to a human.
+
+FAQ:
+{mock_faq}
+"""
+
+response = client.messages.create(
+    model="clause-haiku-4-5-20251001",
+    system=system_prompt,
+    message=[{"role": "user", "content": "How do I reset my password?"}
+    ]
+)
+
+print(response.content[0].text)
