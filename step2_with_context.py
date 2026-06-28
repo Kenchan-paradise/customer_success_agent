@@ -36,8 +36,8 @@ while True:
         print("\n--- Conversation so far ---")
         for msg in conversation:
             print(f"{msg['role'].upper()}: {msg['content']}")
-            print("--- End ---\n")
-            continue # skip calling the API, go back to ask for input
+        print("--- End ---\n")
+        continue # skip calling the API, go back to ask for input
 
     conversation.append({"role": "user", "content": user_input})
 
