@@ -25,7 +25,7 @@ FAQ:
 
 conversation = [] #this list is the memory - we keep appending to it as the conversation goes on
 
-print("Chat with the support agent. type 'quit' to exit.\n")
+print("Chat with the support agent.\nType 'quit' to exit.\nType 'history' to view conversation.\n")
 
 while True:
     user_input = input("You: ")
@@ -41,14 +41,20 @@ while True:
 
     conversation.append({"role": "user", "content": user_input})
 
-    response = client.messages.create(
+    print("\nAgent: ", end="", flush=True) # no newline yet - text will print right after
+
+
+    with client.messages.stream(
         model = "claude-haiku-4-5-20251001",
         max_tokens = 300,
         system = system_prompt,
         messages = conversation
-    )
+    ) as stream:
+        full_reply = ""
+        for text in stream.text_stream:
+            print(text, end="", flush=True)
+            full_reply += text
 
-    assistant_reply = response.content[0].text
-    print(f"\nAgent: {assistant_reply}\n")
+    print("\n") # newline after the full reply is done
 
-    conversation.append({"role": "assistant", "content": assistant_reply})
+    conversation.append({"role": "assistant", "content": full_reply})
