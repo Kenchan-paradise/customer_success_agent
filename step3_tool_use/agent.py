@@ -62,9 +62,9 @@ while True:
 
     #____Build messages to send
     if turn_count > SUMMARISE_AFTER and conversation:
-        print("\n[Summarising conversation history...]\n")
+        #debug line - print("\n[Summarising conversation history...]\n")
         summary = summarise_conversation(conversation, client)
-        print(f"[Summary: {summary}]\n")
+        #debug line -print(f"[Summary: {summary}]\n")
 
         #replace full history with summary + latest message
         messages_to_send = [
