@@ -1,9 +1,4 @@
-import os
-from anthropic import Anthropic
-
-client = Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
-
-def summarise_conversation(conversation):
+def summarise_conversation(conversation, client):
     """
     Takes a conversation and returns a one-paragraph summary string.
     """
@@ -37,4 +32,3 @@ def summarise_conversation(conversation):
     )
 
     return response.content[0].text
-
