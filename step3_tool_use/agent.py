@@ -28,6 +28,20 @@ tools = [
             },
             "required": ["order_id"]
         }
+    },
+    {
+        "name": "save_session_summary",
+        "description": "Save a summary of the current support session to a file. Call this when the customer says goodbye or ends the conversation.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "summary": {
+                    "type": "string",
+                    "description": "A one_paragraph summary of the entire conversation: what the customer asked, what was looked up, and what the agent told them."
+                }
+            },
+            "required": ["summary"]
+        }
     }
 ]
 
@@ -39,10 +53,32 @@ def get_order_status(order_id):
     else:
         return f"No order found with ID {order_id}."
 
+def save_session_summary(summary):
+    from datetime import datetime
+    sessions_dir = os.path.join(current_dir, "sessions")
+    os.makedirs(sessions_dir, exist_ok = True)
+
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    filename = f"session_{timestamp}.json"
+    filepath = os.path.join(sessions_dir, filename)
+
+    data = {
+        "timestamp": datetime.now().isoformat(),
+        "summary": summary
+    }
+
+    with open(filepath, "w") as f:
+        json.dump(data, f, indent=2)
+    
+    return f"Session summary saved to {filename}."
+
 #____System prompt
 system_prompt = """You are a customer support agent for Northwind Coffee Subscriptions.
 When a customer asks about an order, use the get_order_status tool to look it up.
-Always be friendly and specific in your final reply."""
+When the customer says goodbye or ends the conversation, call save_session_summary
+with a one-paragraph summary of what was discussed before giving your farewell reply.
+Always be friendly and specific in your final reply.
+If a conversation summary is provided at the start, treat it as accurate context."""
 
 #____Agent loop
 conversation = []
@@ -55,7 +91,52 @@ print("Northwind Coffee Support. Type 'quit' to exit.\n")
 
 while True:
     user_input = input("You: ")
+    
     if user_input.lower() == "quit":
+        #Let the model say goodbye and trigger the save tool
+        conversation.append({"role": "user", "content": "I'm done goodbye. (System: you Must call save_session_summary now before replying.)"})
+        response = client.messages.create(
+            model = "claude-haiku-4-5-20251001",
+            max_tokens = 300,
+            system = system_prompt,
+            tools = tools,
+            messages = conversation
+        )
+        print(f"[DEBUG stop_reason: {response.stop_reason}]")
+        print(f"[DEBUG content types: {[b.type for b in response.content]}]")
+        
+        #Run tool use loop one last time (handles save_session_summary)
+        while response.stop_reason == "tool_use":
+            tool_use_block = next(b for b in response.content if b.type == "tool_use")
+            tool_name = tool_use_block.name
+            tool_args = tool_use_block.input
+
+            if tool_name == "get_order_status":
+                tool_result = get_order_status(tool_args["order_id"])
+            elif tool_name == "save_session_summary":
+                tool_result = save_session_summary(tool_args["summary"])
+            else:
+                tool_result = "Tool not found."
+            
+            conversation.append({"role": "assistant", "content": response.content})
+            conversation.append({
+                "role": "user",
+                "content": [{
+                    "type": "tool_result",
+                    "tool_use_id" : tool_use_block.id,
+                    "content": tool_result
+                }]
+            })
+            response = client.messages.create(
+                model = "claude-haiku-4-5-20251001",
+                max_tokens = 300,
+                system = system_prompt,
+                tools = tools,
+                messages = conversation
+            )
+        
+        final_reply = next(b.text for b in response.content if b.type == "text")
+        print(f"Agent: {final_reply}\n")
         break
 
     turn_count += 1
@@ -94,14 +175,16 @@ while True:
         tool_name = tool_use_block.name
         tool_args = tool_use_block.input
 
-        print(f"\n[Model requested tool: {tool_name}({tool_args})]")
+        #debug line - print(f"\n[Model requested tool: {tool_name}({tool_args})]")
 
         if tool_name == "get_order_status":
             tool_result = get_order_status(tool_args["order_id"])
+        elif tool_name == "save_session_summary":
+            tool_result = save_session_summary(tool_args["summary"])
         else:
             tool_result = "Tool not found."
         
-        print(f"[Tool returned: {tool_result}]\n")
+        #debug line - print(f"[Tool returned: {tool_result}]\n")
 
         messages_to_send.append({"role": "assistant", "content": response.content})
         messages_to_send.append({
