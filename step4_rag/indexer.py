@@ -21,7 +21,7 @@ def main():
     client = chromadb.PersistentClient(path = DB_DIR)
 
     embedding_fn = embedding_functions.SentenceTransformerEmbeddingFunction(
-        model_name = "all-MiniLM_L6_v2"
+        model_name = "all-MiniLM-L6-v2"
     )
 
     # Wipe and recreate collection each run - simplest way to handle doc updates
