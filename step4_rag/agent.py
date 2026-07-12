@@ -113,8 +113,8 @@ while True:
             tools = tools,
             messages = conversation
         )
-        print(f"[DEBUG stop_reason: {response.stop_reason}]")
-        print(f"[DEBUG content types: {[b.type for b in response.content]}]")
+        # debug line - print(f"[DEBUG stop_reason: {response.stop_reason}]")
+        # debug line - print(f"[DEBUG content types: {[b.type for b in response.content]}]")
         
         #Run tool use loop one last time (handles save_session_summary)
         while response.stop_reason == "tool_use":
